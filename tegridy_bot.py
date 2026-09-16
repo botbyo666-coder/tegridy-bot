@@ -32,6 +32,16 @@ def log_visit(user):
     except Exception as e:
         logging.error(f"log_visit: {e}")
 
+def escape_md(text):
+    # Échappe les caractères spéciaux Markdown (_,*,`,[) dans un texte fourni par
+    # l'utilisateur Telegram (nom, pseudo) pour éviter que /stats plante en silence
+    # si quelqu'un a un de ces caractères dans son nom.
+    if not text:
+        return text
+    for ch in ['_', '*', '`', '[']:
+        text = text.replace(ch, '\\' + ch)
+    return text
+
 class HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -81,7 +91,11 @@ async def broadcast_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     msg = parts[1]
 
-    visits = supabase.table("bot_visits").select("telegram_id").execute()
+    try:
+        visits = supabase.table("bot_visits").select("telegram_id").execute()
+    except Exception as e:
+        await update.message.reply_text(f"⚠️ Impossible de contacter la base de données (elle se réveille peut-être). Réessaie dans 10-15 secondes.\n\nDétail : {e}")
+        return
     ids = list(set([v["telegram_id"] for v in visits.data]))
 
     # On crée une entrée "broadcast" pour pouvoir le supprimer plus tard
@@ -169,7 +183,11 @@ async def stats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("⛔ Accès refusé.")
         return
     
-    visits = supabase.table("bot_visits").select("telegram_id, username, first_name, visited_at").execute()
+    try:
+        visits = supabase.table("bot_visits").select("telegram_id, username, first_name, visited_at").execute()
+    except Exception as e:
+        await update.message.reply_text(f"⚠️ Impossible de contacter la base de données (elle se réveille peut-être). Réessaie dans 10-15 secondes.\n\nDétail : {e}")
+        return
     ids = list(set([v["telegram_id"] for v in visits.data]))
     
     # Liste des users
@@ -178,8 +196,8 @@ async def stats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for v in visits.data:
         if v["telegram_id"] not in seen:
             seen.add(v["telegram_id"])
-            username = f"@{v['username']}" if v['username'] else "pas de @"
-            name = v['first_name'] or "?"
+            username = f"@{escape_md(v['username'])}" if v['username'] else "pas de @"
+            name = escape_md(v['first_name']) or "?"
             user_list += f"👤 {name} | {username} | `{v['telegram_id']}`\n"
     
     msg = f"📊 *Stats TEGRIDY*\n\n👥 Uniques : {len(ids)}\n📬 Total visites : {len(visits.data)}\n\n*Liste des utilisateurs :*\n{user_list}"
@@ -192,6 +210,16 @@ async def stats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await update.message.reply_text(msg, parse_mode="Markdown")
 
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+    logging.error(f"Erreur non gérée: {context.error}")
+    try:
+        if isinstance(update, Update) and update.effective_message:
+            await update.effective_message.reply_text(
+                f"⚠️ Une erreur est survenue, réessaie.\n\nDétail technique : {context.error}"
+            )
+    except Exception:
+        pass
+
 def main():
     logging.basicConfig(level=logging.INFO)
     threading.Thread(target=run_health, daemon=True).start()
@@ -201,6 +229,7 @@ def main():
     app.add_handler(CommandHandler("broadcasts", broadcasts_cmd))
     app.add_handler(CommandHandler("delbroadcast", delbroadcast_cmd))
     app.add_handler(CommandHandler("stats", stats_cmd))
+    app.add_error_handler(error_handler)
     print("✅ Bot TEGRIDY lancé")
     app.run_polling(drop_pending_updates=True)
 
