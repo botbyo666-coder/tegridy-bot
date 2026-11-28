@@ -6,7 +6,7 @@ from telegram.ext import Application, CommandHandler, ContextTypes
 from supabase import create_client
 from datetime import datetime
 
-BOT_TOKEN   = "8965770810:AAFNM9WQyOeMNkr24b7TmIkL0Gln-xdruDw"  # ⚠️ À remplacer
+BOT_TOKEN   = "9234235238:AAFD_TDr6k_g1PUip0p-rKWcGvCGCY6DjAY"  # ⚠️ À remplacer
 MINIAPP_URL = "https://tegridy.netlify.app/"
 SB_URL      = "https://qcmanyxzgnxypensibqt.supabase.co"
 SB_KEY      = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjbWFueXh6Z254eXBlbnNpYnF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1NTgzNjcsImV4cCI6MjEwMzEzNDM2N30.YnVyBmWw60frN2YdGreElMs3hQAW-E_ThfaqVCxcFM4"
