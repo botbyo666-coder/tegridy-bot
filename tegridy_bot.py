@@ -1,4 +1,3 @@
-import os
 import logging
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -7,7 +6,7 @@ from telegram.ext import Application, CommandHandler, ContextTypes
 from supabase import create_client
 from datetime import datetime
 
-BOT_TOKEN   = os.environ["BOT_TOKEN"]  # à mettre dans Render > Environment (ne plus l'écrire dans le code)
+BOT_TOKEN   = "9234235238:AAFD_TDr6k_g1PUip0p-rKWcGvCGCY6DjAY"  # ⚠️ À remplacer
 MINIAPP_URL = "https://tegridy.netlify.app/"
 SB_URL      = "https://qcmanyxzgnxypensibqt.supabase.co"
 SB_KEY      = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjbWFueXh6Z254eXBlbnNpYnF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1NTgzNjcsImV4cCI6MjEwMzEzNDM2N30.YnVyBmWw60frN2YdGreElMs3hQAW-E_ThfaqVCxcFM4"
@@ -191,27 +190,25 @@ async def stats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     ids = list(set([v["telegram_id"] for v in visits.data]))
     
-    # Liste des users (texte brut : pas de Markdown, donc aucun pseudo ne peut casser le message)
-    lines = []
+    # Liste des users
+    user_list = ""
     seen = set()
     for v in visits.data:
         if v["telegram_id"] not in seen:
             seen.add(v["telegram_id"])
-            username = f"@{v['username']}" if v['username'] else "pas de @"
-            name = v['first_name'] or "?"
-            lines.append(f"👤 {name} | {username} | {v['telegram_id']}")
-
-    header = f"📊 Stats TEGRIDY (v2)\n\n👥 Uniques : {len(ids)}\n📬 Total visites : {len(visits.data)}\n\nListe des utilisateurs :"
-    # Telegram limite à 4096 caractères : on coupe par lignes entières (jamais au milieu d'une ligne)
-    chunks, cur = [], header
-    for ln in lines:
-        if len(cur) + len(ln) + 1 > 3500:
-            chunks.append(cur)
-            cur = ""
-        cur += ("\n" if cur else "") + ln
-    chunks.append(cur)
-    for chunk in chunks:
-        await update.message.reply_text(chunk)
+            username = f"@{escape_md(v['username'])}" if v['username'] else "pas de @"
+            name = escape_md(v['first_name']) or "?"
+            user_list += f"👤 {name} | {username} | `{v['telegram_id']}`\n"
+    
+    msg = f"📊 *Stats TEGRIDY*\n\n👥 Uniques : {len(ids)}\n📬 Total visites : {len(visits.data)}\n\n*Liste des utilisateurs :*\n{user_list}"
+    
+    # Telegram limite à 4096 caractères par message
+    if len(msg) > 4096:
+        chunks = [msg[i:i+4096] for i in range(0, len(msg), 4096)]
+        for chunk in chunks:
+            await update.message.reply_text(chunk, parse_mode="Markdown")
+    else:
+        await update.message.reply_text(msg, parse_mode="Markdown")
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
     logging.error(f"Erreur non gérée: {context.error}")
