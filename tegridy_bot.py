@@ -201,7 +201,7 @@ async def stats_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             name = v['first_name'] or "?"
             lines.append(f"👤 {name} | {username} | {v['telegram_id']}")
 
-    header = f"📊 Stats TEGRIDY\n\n👥 Uniques : {len(ids)}\n📬 Total visites : {len(visits.data)}\n\nListe des utilisateurs :"
+    header = f"📊 Stats TEGRIDY (v2)\n\n👥 Uniques : {len(ids)}\n📬 Total visites : {len(visits.data)}\n\nListe des utilisateurs :"
     # Telegram limite à 4096 caractères : on coupe par lignes entières (jamais au milieu d'une ligne)
     chunks, cur = [], header
     for ln in lines:
